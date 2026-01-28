@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flat vs Anuitas - Bizdev Bank WM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .input-focus-error { border-color: #ef4444 !important; }
+        .transition-all { transition: all 0.3s ease; }
+        select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-900">
+
+    <!-- Header & Branding -->
+    <header class="bg-gradient-to-br from-slate-900 to-black text-white py-8 px-6 shadow-xl">
+        <div class="max-w-md mx-auto flex items-center gap-4">
+            <div class="w-12 h-12 flex-shrink-0 border-2 border-white rounded-full flex items-center justify-center">
+                <span class="font-bold text-xl tracking-tighter">BD</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold uppercase tracking-tight">Pembanding Pelunasan</h1>
+                <p class="text-[10px] tracking-[0.2em] uppercase text-slate-400">Flat vs Annuity Comparison</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 -mt-6">
+        <div class="max-w-md mx-auto space-y-4">
+            
+            <!-- Input Card -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 space-y-5 border border-slate-100">
+                
+                <!-- Plafon -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Nominal Plafon (Rp)</label>
+                    <input type="text" id="plafon" placeholder="Contoh: 500.000.000" 
+                        class="w-full text-lg font-semibold py-3 border-b-2 border-slate-200 focus:border-slate-900 outline-none transition-all"
+                        oninput="formatRupiah(this)">
+                </div>
+
+                <!-- Bulan Pelunasan -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Dilunasi Pada Bulan Ke-</label>
+                    <input type="number" id="bulanLunas" placeholder="Contoh: 15" 
+                        class="w-full text-lg font-semibold py-3 border-b-2 border-slate-200 focus:border-slate-900 outline-none transition-all">
+                </div>
+
+                <!-- Rates Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1">Bunga Flat (%)</label>
+                        <div class="relative">
+                            <input type="text" id="rateFlat" placeholder="0,69" 
+                                class="w-full text-lg font-semibold py-3 border-b-2 border-slate-200 focus:border-emerald-500 outline-none transition-all pr-8"
+                                oninput="validateDecimal(this)">
+                            <span class="absolute right-0 bottom-3 text-slate-400 text-sm">/bln</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Bunga Anuitas (%)</label>
+                        <div class="relative">
+                            <input type="text" id="rateAnuitas" placeholder="0,75" 
+                                class="w-full text-lg font-semibold py-3 border-b-2 border-slate-200 focus:border-slate-900 outline-none transition-all pr-8"
+                                oninput="validateDecimal(this)">
+                            <span class="absolute right-0 bottom-3 text-slate-400 text-sm">/bln</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pinalti / Penyesuaian Opsi -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Penyesuaian Bunga Pelunasan (Flat)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setMultiplier(1)" id="btnMult1" class="mult-btn py-2 px-1 border-2 border-slate-100 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-50 transition-all">1x Bunga</button>
+                        <button onclick="setMultiplier(2)" id="btnMult2" class="mult-btn py-2 px-1 border-2 border-slate-100 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-50 transition-all">2x Bunga</button>
+                        <button onclick="setMultiplier(3)" id="btnMult3" class="mult-btn py-2 px-1 border-2 border-slate-100 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-50 transition-all">3x Bunga</button>
+                    </div>
+                    <input type="hidden" id="multiplier" value="1">
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-3 gap-3 pt-2">
+                    <button onclick="resetForm()" class="col-span-1 py-4 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-all uppercase text-xs tracking-widest">Reset</button>
+                    <button onclick="calculateComparison()" class="col-span-2 py-4 bg-slate-900 text-white rounded-xl font-bold hover:bg-black shadow-lg shadow-slate-200 transition-all uppercase text-xs tracking-widest">Hitung Sekarang</button>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsArea" class="hidden space-y-4 pb-8">
+                
+                <!-- Info Banner -->
+                <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex items-start gap-3">
+                    <div class="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center text-white shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-tighter">Hasil Analisis</p>
+                        <p id="summaryText" class="text-xs text-emerald-800 leading-snug"></p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="px-4 py-4 text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Tenor (JW)</th>
+                                <th class="px-4 py-4 text-[9px] font-black text-emerald-600 uppercase tracking-widest text-center">Flat WM</th>
+                                <th class="px-4 py-4 text-[9px] font-black text-slate-500 uppercase tracking-widest text-center">Anuitas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparisonRows"></tbody>
+                    </table>
+                </div>
+
+                <p class="text-[10px] text-slate-400 text-center px-4 italic leading-tight">
+                    *Estimasi total pelunasan (Sisa Pokok + Bunga Penyesuaian). <br>Bunga anuitas dihitung menggunakan rate bulanan efektif.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="py-8 text-center mt-auto">
+        <div class="text-slate-900 font-black text-xl tracking-tighter uppercase">Bizdev WM</div>
+        <div class="text-[10px] text-slate-400 tracking-[0.3em] uppercase">Imagination Unlimited</div>
+    </footer>
+
+    <script>
+        let currentMultiplier = 1;
+
+        function setMultiplier(val) {
+            currentMultiplier = val;
+            document.getElementById('multiplier').value = val;
+            
+            // Update UI buttons
+            document.querySelectorAll('.mult-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+                btn.classList.add('border-slate-100', 'text-slate-400');
+            });
+            
+            const activeBtn = document.getElementById('btnMult' + val);
+            activeBtn.classList.remove('border-slate-100', 'text-slate-400');
+            activeBtn.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
+        }
+
+        // Initialize button state
+        setMultiplier(1);
+
+        function formatRupiah(el) {
+            let val = el.value.replace(/\D/g, "");
+            if (val === "") { el.value = ""; return; }
+            el.value = new Intl.NumberFormat('id-ID').format(val);
+            el.classList.remove('input-focus-error');
+        }
+
+        function validateDecimal(el) {
+            el.value = el.value.replace(/[^0-9,]/g, "");
+            const parts = el.value.split(',');
+            if (parts.length > 2) el.value = parts[0] + ',' + parts.slice(1).join('');
+            el.classList.remove('input-focus-error');
+        }
+
+        function parseDecimal(str) {
+            if (!str) return NaN;
+            return parseFloat(str.replace(',', '.'));
+        }
+
+        function unformatCurrency(str) {
+            return parseFloat(str.replace(/\./g, "")) || 0;
+        }
+
+        function resetForm() {
+            document.getElementById('plafon').value = "";
+            document.getElementById('bulanLunas').value = "";
+            document.getElementById('rateFlat').value = "";
+            document.getElementById('rateAnuitas').value = "";
+            setMultiplier(1);
+            document.getElementById('resultsArea').classList.add('hidden');
+            const inputs = ['plafon', 'bulanLunas', 'rateFlat', 'rateAnuitas'];
+            inputs.forEach(id => document.getElementById(id).classList.remove('input-focus-error'));
+        }
+
+        function calculateComparison() {
+            const plafonRaw = document.getElementById('plafon').value;
+            const bulanLunas = parseInt(document.getElementById('bulanLunas').value);
+            const rFlat = parseDecimal(document.getElementById('rateFlat').value) / 100;
+            const rAnuitas = parseDecimal(document.getElementById('rateAnuitas').value) / 100;
+            const mult = parseInt(document.getElementById('multiplier').value);
+
+            let hasError = false;
+            if (!plafonRaw) { document.getElementById('plafon').classList.add('input-focus-error'); hasError = true; }
+            if (!bulanLunas) { document.getElementById('bulanLunas').classList.add('input-focus-error'); hasError = true; }
+            if (isNaN(rFlat)) { document.getElementById('rateFlat').classList.add('input-focus-error'); hasError = true; }
+            if (isNaN(rAnuitas)) { document.getElementById('rateAnuitas').classList.add('input-focus-error'); hasError = true; }
+
+            if (hasError) return;
+
+            const P = unformatCurrency(plafonRaw);
+            const tenors = [60, 48, 36, 24, 12];
+            const tbody = document.getElementById('comparisonRows');
+            tbody.innerHTML = '';
+
+            document.getElementById('summaryText').innerHTML = `Pelunasan di bulan ke-${bulanLunas} dengan penyesuaian bunga <b>${mult}x bunga berjalan</b> pada sistem Flat Bank WM.`;
+
+            tenors.forEach(n => {
+                if (bulanLunas > n) return;
+
+                // --- FLAT WM CALC ---
+                const principalFlatPerMonth = P / n;
+                const sisaPokokFlat = Math.max(0, P - (principalFlatPerMonth * bulanLunas));
+                // Pinalti/Penyesuaian: Multiplier x Bunga 1 Bulan
+                const bungaPenyesuaianFlat = (P * rFlat) * mult; 
+                const totalPelunasanFlat = sisaPokokFlat + bungaPenyesuaianFlat;
+
+                // --- ANUITAS CALC ---
+                let totalPelunasanAnuitas = 0;
+                if (rAnuitas > 0) {
+                    const factorTotal = Math.pow(1 + rAnuitas, n);
+                    const factorK = Math.pow(1 + rAnuitas, bulanLunas);
+                    const sisaPokokAnuitas = P * (factorTotal - factorK) / (factorTotal - 1);
+                    // Umumnya Bank Umum juga mengenakan bunga berjalan atau pinalti persenan
+                    // Untuk perbandingan adil, kita asumsikan porsi bunga bulan tersebut
+                    const bungaBerjalanAnuitas = sisaPokokAnuitas * rAnuitas;
+                    totalPelunasanAnuitas = sisaPokokAnuitas + bungaBerjalanAnuitas;
+                } else {
+                    totalPelunasanAnuitas = P - ((P/n) * bulanLunas);
+                }
+
+                const row = document.createElement('tr');
+                row.className = "border-b border-slate-50 last:border-0 hover:bg-slate-50 transition-all";
+                const diff = totalPelunasanAnuitas - totalPelunasanFlat;
+
+                row.innerHTML = `
+                    <td class="px-4 py-5 text-center font-bold text-slate-700 text-sm">JW ${n}</td>
+                    <td class="px-4 py-5 text-center text-sm font-semibold text-emerald-600">
+                        ${new Intl.NumberFormat('id-ID').format(Math.round(totalPelunasanFlat))}
+                    </td>
+                    <td class="px-4 py-5 text-center text-sm font-semibold text-slate-800">
+                        ${new Intl.NumberFormat('id-ID').format(Math.round(totalPelunasanAnuitas))}
+                        ${diff > 0 ? `
+                            <div class="text-[9px] text-emerald-500 font-bold mt-1 uppercase">
+                                Hemat Rp ${new Intl.NumberFormat('id-ID').format(Math.round(diff))}
+                            </div>
+                        ` : ''}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('resultsArea').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('resultsArea').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', function() {
+                this.classList.remove('input-focus-error');
+            });
+        });
+    </script>
+</body>
+</html>
